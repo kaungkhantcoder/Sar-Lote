@@ -1,0 +1,6 @@
+{
+  "name": "Sar Lote",
+  "description": "A playful, design-first note-taking and study workspace for students and young professionals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

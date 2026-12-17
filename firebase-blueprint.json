@@ -1,0 +1,480 @@
+{
+  "entities": {
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private user account metadata and PII linked to Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user ID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 320,
+          "description": "Verified user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "User workspace preferences, active design theme, daily focus goal, and tier metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Preferred workspace display name."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["matcha", "strawberry", "blueberry", "midnight"],
+          "maxLength": 32,
+          "description": "Selected Sar Lote color palette."
+        },
+        "colorMode": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "maxLength": 16,
+          "description": "Light or dark appearance mode."
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "enum": [15, 30],
+          "description": "Default user workspace focus minutes."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "IANA timezone identifier for local day boundaries."
+        },
+        "locale": {
+          "type": "string",
+          "enum": ["en"],
+          "maxLength": 10,
+          "description": "Active UI language code."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["free"],
+          "maxLength": 16,
+          "description": "Account tier (server-managed; free by default)."
+        },
+        "streakFreezes": {
+          "type": "integer",
+          "description": "Available earned streak freezes for gentle missed-day protection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "themeId",
+        "colorMode",
+        "dailyGoalMinutes",
+        "timezone",
+        "locale",
+        "tier",
+        "streakFreezes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "A user-owned study desk workspace containing boards.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Workspace display title."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "Board": {
+      "title": "Board",
+      "description": "Interactive infinite canvas board with per-board focus goal and 30-region pixel-art reward.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the board owner."
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Board title."
+        },
+        "coverColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional cover accent color hex."
+        },
+        "coverEmoji": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional cover emoji icon."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["matcha", "strawberry", "blueberry", "midnight"],
+          "maxLength": 32,
+          "description": "Per-board theme preset."
+        },
+        "colorMode": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "maxLength": 16,
+          "description": "Per-board light or dark mode."
+        },
+        "backgroundPattern": {
+          "type": "string",
+          "enum": ["dots", "grid", "lines", "checker", "paper", "solid"],
+          "maxLength": 24,
+          "description": "Canvas background pattern."
+        },
+        "backgroundColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional custom canvas background hex override."
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "enum": [15, 30, 60],
+          "description": "Per-board daily active study goal in minutes."
+        },
+        "pendingGoalMinutes": {
+          "type": "integer",
+          "enum": [15, 30, 60],
+          "description": "Next-day queued daily focus goal if changed mid-day."
+        },
+        "artId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Selected 32x32 pixel-art ID."
+        },
+        "paletteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Active pixel-art palette preset."
+        },
+        "artSeed": {
+          "type": "integer",
+          "description": "Seed for deterministic 30-region unlock shuffle."
+        },
+        "unlockedRegionIds": {
+          "type": "array",
+          "description": "List of unlocked region indices (0..29)."
+        },
+        "unlockOrder": {
+          "type": "array",
+          "description": "Seeded permutation of region indices (0..29)."
+        },
+        "completedAtMs": {
+          "type": ["integer", "null"],
+          "description": "Completion timestamp once all 30 regions are colored."
+        },
+        "motivationText": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "User motivation note saved upon 30-day completion."
+        },
+        "canvasSnapshot": {
+          "type": "object",
+          "description": "Native Firestore map storing camera viewport and bounded array of canvas objects."
+        },
+        "objectCount": {
+          "type": "integer",
+          "description": "Count of objects on the board."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "title",
+        "themeId",
+        "colorMode",
+        "backgroundPattern",
+        "backgroundColor",
+        "dailyGoalMinutes",
+        "artId",
+        "paletteId",
+        "artSeed",
+        "unlockedRegionIds",
+        "unlockOrder",
+        "canvasSnapshot",
+        "objectCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityDay": {
+      "title": "ActivityDay",
+      "description": "Per-board daily active study progress and goal completion record in the user's local timezone.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "boardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Board document ID."
+        },
+        "localDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10,
+          "description": "Local YYYY-MM-DD calendar date in user's timezone."
+        },
+        "activeSeconds": {
+          "type": "integer",
+          "description": "Accumulated meaningful active study seconds for this board and day."
+        },
+        "goalMinutes": {
+          "type": "integer",
+          "enum": [15, 30, 60],
+          "description": "Daily goal in minutes evaluated for this date."
+        },
+        "goalMet": {
+          "type": "boolean",
+          "description": "True once activeSeconds >= goalMinutes * 60."
+        },
+        "regionUnlockedId": {
+          "type": ["integer", "null"],
+          "description": "Region index (0..29) unlocked on this date, if goal was met."
+        },
+        "lastBeatId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Most recent processed heartbeat identifier for deduplication."
+        },
+        "lastBeatAtMs": {
+          "type": "integer",
+          "description": "Timestamp of last accepted heartbeat."
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Client sync timestamp in milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "boardId",
+        "localDate",
+        "activeSeconds",
+        "goalMinutes",
+        "goalMet",
+        "regionUnlockedId",
+        "lastBeatId",
+        "lastBeatAtMs",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "Deadline": {
+      "title": "Deadline",
+      "description": "Per-board task deadline with optional time, reminder rule, and optional linked canvas object.",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent board document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the deadline owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Deadline title."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional deadline note."
+        },
+        "dueAt": {
+          "type": "integer",
+          "description": "Due instant in UTC epoch milliseconds."
+        },
+        "hasTime": {
+          "type": "boolean",
+          "description": "Whether the user specified a time of day."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "in_progress", "done"],
+          "maxLength": 20,
+          "description": "Completion state; overdue is computed client-side."
+        },
+        "linkedObjectId": {
+          "type": ["string", "null"],
+          "maxLength": 128,
+          "description": "Optional linked canvas object ID on the board."
+        },
+        "remindOption": {
+          "type": "string",
+          "enum": ["none", "at_due", "1h", "1d"],
+          "maxLength": 16,
+          "description": "Reminder timing relative to dueAt."
+        },
+        "completedAt": {
+          "type": ["integer", "null"],
+          "description": "Completion epoch milliseconds, or null."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "boardId",
+        "ownerId",
+        "title",
+        "note",
+        "dueAt",
+        "hasTime",
+        "status",
+        "linkedObjectId",
+        "remindOption",
+        "completedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII record readable and writable strictly by the owning authenticated user."
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User workspace preferences and design system state."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "User study workspaces."
+    },
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Board" },
+      "description": "Interactive study boards, canvas snapshots, and 30-day pixel-art streak metadata."
+    },
+    "/activity_days/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityDay" },
+      "description": "Per-board daily active work records keyed by user, board, and local calendar date."
+    },
+    "/deadlines/{deadlineId}": {
+      "schema": { "$ref": "#/entities/Deadline" },
+      "description": "Per-board deadlines owned by the authenticated user."
+    }
+  }
+}

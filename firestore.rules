@@ -1,0 +1,507 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerId(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 320
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'themeId',
+          'colorMode',
+          'dailyGoalMinutes',
+          'timezone',
+          'locale',
+          'tier',
+          'streakFreezes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'themeId',
+          'colorMode',
+          'dailyGoalMinutes',
+          'timezone',
+          'locale',
+          'tier',
+          'streakFreezes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.themeId is string
+        && data.themeId.size() <= 32
+        && data.themeId in ['matcha', 'strawberry', 'blueberry', 'midnight']
+        && data.colorMode is string
+        && data.colorMode.size() <= 16
+        && data.colorMode in ['light', 'dark']
+        && data.dailyGoalMinutes is int
+        && (data.dailyGoalMinutes == 15 || data.dailyGoalMinutes == 30)
+        && data.timezone is string
+        && data.timezone.size() >= 1
+        && data.timezone.size() <= 64
+        && data.locale is string
+        && data.locale.size() <= 10
+        && data.locale == 'en'
+        && data.tier is string
+        && data.tier.size() <= 16
+        && data.tier == 'free'
+        && data.streakFreezes is int
+        && data.streakFreezes >= 0
+        && data.streakFreezes <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCanvasSnapshot(snapshot) {
+      return snapshot is map
+        && snapshot.keys().hasAll(['camera', 'objects'])
+        && snapshot.keys().hasOnly(['camera', 'objects'])
+        && snapshot.camera is map
+        && snapshot.camera.keys().hasAll(['x', 'y', 'zoom'])
+        && snapshot.camera.keys().hasOnly(['x', 'y', 'zoom'])
+        && snapshot.camera.x is number
+        && snapshot.camera.y is number
+        && snapshot.camera.zoom is number
+        && snapshot.camera.zoom >= 0.1
+        && snapshot.camera.zoom <= 4.0
+        && snapshot.objects is list
+        && snapshot.objects.size() <= 500
+        && (snapshot.objects.size() == 0 || snapshot.objects[0] is map);
+    }
+
+    function isValidGoalMinutes(mins) {
+      return mins is int && (mins == 15 || mins == 30 || mins == 60);
+    }
+
+    function isValidBoard(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'workspaceId',
+          'title',
+          'themeId',
+          'colorMode',
+          'backgroundPattern',
+          'backgroundColor',
+          'dailyGoalMinutes',
+          'artId',
+          'paletteId',
+          'artSeed',
+          'unlockedRegionIds',
+          'unlockOrder',
+          'canvasSnapshot',
+          'objectCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'workspaceId',
+          'title',
+          'coverColor',
+          'coverEmoji',
+          'themeId',
+          'colorMode',
+          'backgroundPattern',
+          'backgroundColor',
+          'dailyGoalMinutes',
+          'pendingGoalMinutes',
+          'artId',
+          'paletteId',
+          'artSeed',
+          'unlockedRegionIds',
+          'unlockOrder',
+          'completedAtMs',
+          'motivationText',
+          'canvasSnapshot',
+          'objectCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId is string
+        && isValidId(data.workspaceId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && (!('coverColor' in data) || (data.coverColor is string && data.coverColor.size() <= 32))
+        && (!('coverEmoji' in data) || (data.coverEmoji is string && data.coverEmoji.size() <= 16))
+        && data.themeId is string
+        && data.themeId.size() <= 32
+        && data.themeId in ['matcha', 'strawberry', 'blueberry', 'midnight']
+        && data.colorMode is string
+        && data.colorMode.size() <= 16
+        && data.colorMode in ['light', 'dark']
+        && data.backgroundPattern is string
+        && data.backgroundPattern.size() <= 24
+        && data.backgroundPattern in ['dots', 'grid', 'lines', 'checker', 'paper', 'solid']
+        && data.backgroundColor is string
+        && data.backgroundColor.size() <= 32
+        && isValidGoalMinutes(data.dailyGoalMinutes)
+        && (!('pendingGoalMinutes' in data) || isValidGoalMinutes(data.pendingGoalMinutes))
+        && data.artId is string
+        && data.artId.size() >= 1
+        && data.artId.size() <= 32
+        && data.paletteId is string
+        && data.paletteId.size() >= 1
+        && data.paletteId.size() <= 32
+        && data.artSeed is int
+        && data.artSeed >= 1
+        && data.artSeed <= 2000000
+        && data.unlockedRegionIds is list
+        && data.unlockedRegionIds.size() <= 30
+        && data.unlockOrder is list
+        && data.unlockOrder.size() == 30
+        && (!('completedAtMs' in data) || data.completedAtMs == null || data.completedAtMs is int)
+        && (!('motivationText' in data) || (data.motivationText is string && data.motivationText.size() <= 140))
+        && isValidCanvasSnapshot(data.canvasSnapshot)
+        && data.objectCount is int
+        && data.objectCount >= 0
+        && data.objectCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityDay(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'boardId',
+          'localDate',
+          'activeSeconds',
+          'goalMinutes',
+          'goalMet',
+          'regionUnlockedId',
+          'lastBeatId',
+          'lastBeatAtMs',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'boardId',
+          'localDate',
+          'activeSeconds',
+          'goalMinutes',
+          'goalMet',
+          'regionUnlockedId',
+          'lastBeatId',
+          'lastBeatAtMs',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.boardId is string
+        && isValidId(data.boardId)
+        && data.localDate is string
+        && data.localDate.size() == 10
+        && data.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.activeSeconds is int
+        && data.activeSeconds >= 0
+        && data.activeSeconds <= 86400
+        && isValidGoalMinutes(data.goalMinutes)
+        && data.goalMet is bool
+        && (data.regionUnlockedId == null || (data.regionUnlockedId is int && data.regionUnlockedId >= 0 && data.regionUnlockedId < 30))
+        && data.lastBeatId is string
+        && data.lastBeatId.size() <= 128
+        && data.lastBeatAtMs is int
+        && data.updatedAtMs is int
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeadline(data) {
+      return data.keys().hasAll([
+          'boardId',
+          'ownerId',
+          'title',
+          'note',
+          'dueAt',
+          'hasTime',
+          'status',
+          'linkedObjectId',
+          'remindOption',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'boardId',
+          'ownerId',
+          'title',
+          'note',
+          'dueAt',
+          'hasTime',
+          'status',
+          'linkedObjectId',
+          'remindOption',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.boardId is string
+        && isValidId(data.boardId)
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.note is string
+        && data.note.size() <= 500
+        && data.dueAt is int
+        && data.hasTime is bool
+        && data.status is string
+        && data.status.size() <= 20
+        && data.status in ['todo', 'in_progress', 'done']
+        && (data.linkedObjectId == null || (data.linkedObjectId is string && isValidId(data.linkedObjectId)))
+        && data.remindOption is string
+        && data.remindOption.size() <= 16
+        && data.remindOption in ['none', 'at_due', '1h', '1d']
+        && (data.completedAt == null || data.completedAt is int)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Isolated PII document
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && isOwnerId(userId);
+      allow create: if isValidId(userId)
+        && isOwnerId(userId)
+        && isValidUserPrivateInfo(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerId(userId)
+        && isValidUserPrivateInfo(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // User workspace preferences
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isOwnerId(userId);
+      allow create: if isValidId(userId)
+        && isOwnerId(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().streakFreezes == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerId(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().tier == existing().tier
+        && incoming().streakFreezes == existing().streakFreezes
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'themeId',
+          'colorMode',
+          'dailyGoalMinutes',
+          'timezone',
+          'locale',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // User study workspaces
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(workspaceId)
+        && isSignedIn()
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(workspaceId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isValidId(workspaceId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // User boards
+    match /boards/{boardId} {
+      allow get: if isValidId(boardId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(boardId)
+        && isSignedIn()
+        && isValidBoard(incoming())
+        && exists(/databases/$(database)/documents/workspaces/$(incoming().workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(incoming().workspaceId)).data.ownerId == request.auth.uid
+        && incoming().unlockedRegionIds.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(boardId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidBoard(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().artSeed == existing().artSeed
+        && incoming().unlockOrder == existing().unlockOrder
+        && (existing().unlockedRegionIds.size() == 0 || incoming().artId == existing().artId)
+        && incoming().unlockedRegionIds.size() >= existing().unlockedRegionIds.size()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'coverColor',
+          'coverEmoji',
+          'themeId',
+          'colorMode',
+          'backgroundPattern',
+          'backgroundColor',
+          'dailyGoalMinutes',
+          'pendingGoalMinutes',
+          'artId',
+          'paletteId',
+          'unlockedRegionIds',
+          'completedAtMs',
+          'motivationText',
+          'canvasSnapshot',
+          'objectCount',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(boardId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // Per-board daily active work records
+    match /activity_days/{activityId} {
+      allow get: if isValidId(activityId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(activityId)
+        && isSignedIn()
+        && isValidActivityDay(incoming())
+        && exists(/databases/$(database)/documents/boards/$(incoming().boardId))
+        && get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(activityId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidActivityDay(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().boardId == existing().boardId
+        && incoming().localDate == existing().localDate
+        && incoming().activeSeconds >= existing().activeSeconds
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeSeconds',
+          'goalMinutes',
+          'goalMet',
+          'regionUnlockedId',
+          'lastBeatId',
+          'lastBeatAtMs',
+          'updatedAtMs',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Per-board deadlines
+    match /deadlines/{deadlineId} {
+      allow get: if isValidId(deadlineId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(deadlineId)
+        && isSignedIn()
+        && isValidDeadline(incoming())
+        && exists(/databases/$(database)/documents/boards/$(incoming().boardId))
+        && get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(deadlineId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidDeadline(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().boardId == existing().boardId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'note',
+          'dueAt',
+          'hasTime',
+          'status',
+          'linkedObjectId',
+          'remindOption',
+          'completedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(deadlineId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}
